@@ -9,13 +9,18 @@ export const useParserWorker = (parsed: (mw: ParseResult) => void) => {
 	let queuedString = '';
 	const worker = new parseWorker();
 
-	worker.onmessage = (message: MessageEvent<any>) => {
-		const { timelines: fromWorker, error } = message.data;
-		if (!error) {
-			parsed(fromWorker);
-		} else {
-			console.log(error);
-		}
+    worker.onmessage = (message: MessageEvent<any>) => {
+        const data = message.data;
+        // Support both old (parse result with timelines) and new (single timeline) shapes
+        // @ts-ignore
+        const error = data?.error;
+        // @ts-ignore
+        const fromWorker = (data && data.timelines) ? data.timelines : data;
+        if (!error) {
+            parsed(fromWorker);
+        } else {
+            console.log(error);
+        }
 		if (queuedString !== parsingString) {
 			parsingString = queuedString;
 			worker.postMessage({ rawTimelineString: queuedString });
